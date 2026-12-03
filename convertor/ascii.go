@@ -3,17 +3,24 @@ package convertor
 import (
 	"fmt"
 	"image"
+	"naghash_bashi/config"
 	"naghash_bashi/svg"
 )
 
-const charset = "@MWN%#B8&$0o*+=-;:,."
-
 func grayToChar(gray uint8) byte {
-	index := int(gray) * len(charset) / 256
-	return charset[index]
+	c := config.Get()
+	chrachterset := c.Conversion.ASCII.Characters
+
+	if c.Conversion.ASCII.Invert {
+		gray = 255 - gray
+	}
+
+	index := int(gray) * len(chrachterset) / 256
+	return chrachterset[index]
 }
 
 func AsciiConvert(img image.Image) error {
+	c := config.Get()
 	gray := toGrayScale(img)
 	bounds := gray.Bounds()
 
@@ -25,16 +32,17 @@ func AsciiConvert(img image.Image) error {
 			Width: bounds.Dx(),
 			Hight: bounds.Dy(),
 		},
-		FontFamily: "monospace",
-		FontSize:   4,
-		Width:      100,
-		Hight:      100,
+		FontFamily: c.Conversion.ASCII.FontFamily,
+		FontSize:   c.Conversion.ASCII.FontSize,
+		Width:      c.Conversion.ASCII.SVG.Size.Width,
+		Hight:      c.Conversion.ASCII.SVG.Size.Height,
 	}
-	const cellSize = 4
 
-	for y := bounds.Min.Y; y < bounds.Max.Y; y += cellSize {
-		for x := bounds.Min.X; x < bounds.Max.X; x += cellSize {
-			cell := image.Rect(x, y, min(x+cellSize, bounds.Max.X), min(y+cellSize, bounds.Max.Y))
+	sampling := c.Conversion.ASCII.Sampling
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y += sampling {
+		for x := bounds.Min.X; x < bounds.Max.X; x += sampling {
+			cell := image.Rect(x, y, min(x+sampling, bounds.Max.X), min(y+sampling, bounds.Max.Y))
 			avg := averageGray(gray, cell)
 			char := grayToChar(avg)
 			e := &svg.SVGElement{

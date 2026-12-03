@@ -6,6 +6,8 @@ import (
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
+	"log"
+	"naghash_bashi/config"
 	"naghash_bashi/convertor"
 	"os"
 	"path/filepath"
@@ -14,17 +16,10 @@ import (
 	_ "golang.org/x/image/webp"
 )
 
-type Method string
-
-const (
-	ASCII  Method = "ASCII"
-	Circle Method = "Circle"
-)
-
 const expectedInputLen = 3
 
 var path string
-var method Method
+var method config.Method
 
 func validateFilePath(path string) error {
 	info, err := os.Stat(path)
@@ -46,9 +41,9 @@ func validateFilePath(path string) error {
 	}
 }
 
-func validateMethods(method Method) error {
+func validateMethods(method config.Method) error {
 	switch method {
-	case ASCII, Circle:
+	case config.ASCII, config.Circle:
 		return nil
 	default:
 		return fmt.Errorf("unsupported method %q", method)
@@ -65,19 +60,19 @@ func validateArgs(args []string) error {
 		return errors.New(err.Error())
 	}
 
-	if err := validateMethods(Method(args[2])); err != nil {
+	if err := validateMethods(config.Method(args[2])); err != nil {
 		return errors.New(err.Error())
 	}
 
 	return nil
 }
 
-func convert(img image.Image, method Method) error {
+func convert(img image.Image, method config.Method) error {
 	var err error
 	switch method {
-	case ASCII:
+	case config.ASCII:
 		err = convertor.AsciiConvert(img)
-	case Circle:
+	case config.Circle:
 		err = convertor.CircleConvert(img)
 	default:
 		err = convertor.AsciiConvert(img)
@@ -104,16 +99,27 @@ func main() {
 
 	err := validateArgs(os.Args)
 	if err != nil {
-		fmt.Println(err.Error())
+		log.Fatal(err)
 		os.Exit(1)
 	}
 
 	path = os.Args[1]
-	method = Method(os.Args[2])
+	method = config.Method(os.Args[2])
 
 	img, err := loadImage(path)
 	if err != nil {
-		fmt.Println(err.Error())
+		log.Fatal(err)
+		os.Exit(1)
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
+		os.Exit(1)
+	}
+
+	if err := cfg.Validate(method); err != nil {
+		log.Fatal(err)
 		os.Exit(1)
 	}
 
