@@ -1,0 +1,159 @@
+package svg
+
+import (
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+)
+
+type SVGElementType string
+
+const (
+	Group    = "group"
+	Rect     = "rect"
+	Ellipse  = "ellipse"
+	Line     = "line"
+	Polyline = "polyline"
+	polygon  = "Polygon"
+	Path     = "Path"
+	Text     = "text"
+)
+
+type SVG struct {
+	styles     map[string]map[string]string
+	elements   []SVGElement
+	ViewBox    ViewBox
+	FontFamily string
+	FontSize   int
+	Width      int
+	Hight      int
+}
+
+type ViewBox struct {
+	MinX  int
+	MinY  int
+	Width int
+	Hight int
+}
+
+type SVGElement struct {
+	Id          string
+	ElementType SVGElementType
+	Class       string //todo: should be an array string
+	Text        TextElement
+}
+
+type TextElement struct {
+	Value    string
+	Position Position
+}
+
+type Position struct {
+	X int
+	Y int
+}
+
+func escapeXML(value string) string {
+	var builder strings.Builder
+	xml.EscapeText(&builder, []byte(value))
+	return builder.String()
+}
+
+func exportTextElement(element *SVGElement) string {
+	te := element.Text
+	output := fmt.Sprintf("<text x=\"%d\" y=\"%d\"", te.Position.X, te.Position.Y)
+
+	// add class, if any
+	if len(element.Class) != 0 {
+		output += fmt.Sprintf(" class=\"%s\"", element.Class)
+	}
+	output += fmt.Sprintf(">%s</text>", escapeXML(te.Value))
+	return output
+}
+
+func addTextElement(body *SVG, new *SVGElement) error {
+	text := new.Text
+	if len(text.Value) == 0 {
+		return errors.New("text can not be empty")
+	}
+
+	if text.Position.X < 0 || text.Position.Y < 0 {
+		return fmt.Errorf("text position X:%d and Y:%d is invalid", text.Position.X, text.Position.Y)
+	}
+
+	body.elements = append(body.elements, *new)
+	return nil
+}
+
+func AddToBody(svg *SVG, new *SVGElement) error {
+
+	if svg == nil {
+		return errors.New("body can not be nil")
+	}
+
+	if len(new.ElementType) == 0 {
+		return fmt.Errorf("element type %q is not valid", new.ElementType)
+	}
+
+	if len(new.Id) == 0 {
+		return fmt.Errorf("element id is not valid")
+	}
+
+	switch new.ElementType {
+	case Text:
+		{
+			if err := addTextElement(svg, new); err != nil {
+				return err
+			}
+		}
+	default:
+		return fmt.Errorf("element type %q is not valid", new.ElementType)
+	}
+
+	return nil
+}
+
+func AddStyle(svg *SVG, style map[string]map[string]string) {}
+
+func Export(svg *SVG) (string, error) {
+	vb := svg.ViewBox
+	output := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg"
+	 width="%d%%"
+	 height="%d%%"
+	 viewBox="%d %d %d %d"
+	 preserveAspectRatio="xMidYMid meet"
+	 font-family="%s"
+	 font-size="%d">`,
+		svg.Width,
+		svg.Hight,
+		vb.MinX,
+		vb.MinY,
+		vb.Width,
+		vb.Hight,
+		svg.FontFamily,
+		svg.FontSize)
+
+	for _, el := range svg.elements {
+		switch el.ElementType {
+		case Text:
+			{
+				output += exportTextElement(&el)
+			}
+		default:
+			return "", fmt.Errorf("no exporter found for %s", el.ElementType)
+		}
+	}
+
+	output += "</svg>"
+	return output, nil
+}
+
+func ExportFile(svg *SVG, path string) error {
+	output, err := Export(svg)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(output), 0644)
+}
