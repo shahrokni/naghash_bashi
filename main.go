@@ -39,7 +39,7 @@ func validateFilePath(path string) error {
 	ext := strings.ToLower(filepath.Ext(path))
 
 	switch ext {
-	case ".jpg", "jpeg", ".png", ".webp":
+	case ".jpg", ".jpeg", ".png", ".webp":
 		return nil
 	default:
 		return fmt.Errorf("unsupported file format:%q", ext)
@@ -56,44 +56,33 @@ func validateMethods(method Method) error {
 }
 
 func validateArgs(args []string) error {
-	var errs []error
+
 	if len(args) != expectedInputLen {
-		errs = append(errs, errors.New("invalid number of arguments"))
+		return errors.New("invalid number of arguments")
 	}
 
 	if err := validateFilePath(args[1]); err != nil {
-		errs = append(errs, errors.New(err.Error()))
+		return errors.New(err.Error())
 	}
 
 	if err := validateMethods(Method(args[2])); err != nil {
-		errs = append(errs, errors.New(err.Error()))
-	}
-
-	if len(errs) > 0 {
-		return errors.Join(errs...)
+		return errors.New(err.Error())
 	}
 
 	return nil
 }
 
-func circleConvert(img image.Image) {
-	bounds := img.Bounds()
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			// pixel := img
-		}
-	}
-}
-
-func convert(img image.Image, method Method) {
+func convert(img image.Image, method Method) error {
+	var err error
 	switch method {
 	case ASCII:
-		convertor.AsciiConvert(img)
+		err = convertor.AsciiConvert(img)
 	case Circle:
-		convertor.CircleConvert(img)
+		err = convertor.CircleConvert(img)
 	default:
-		convertor.AsciiConvert(img)
+		err = convertor.AsciiConvert(img)
 	}
+	return err
 }
 
 func loadImage(path string) (image.Image, error) {
@@ -125,7 +114,12 @@ func main() {
 	img, err := loadImage(path)
 	if err != nil {
 		fmt.Println(err.Error())
+		os.Exit(1)
 	}
 
-	convert(img, method)
+	if err := convert(img, method); err != nil {
+		fmt.Println(err.Error())
+		os.Exit(1)
+	}
+
 }
