@@ -1,6 +1,6 @@
 <img width="641" height="440" alt="image" src="https://github.com/user-attachments/assets/5aaa2300-5a86-4218-85c3-5e07201408bc" />
 
-### Configuration
+### Configuration 🔧
 ```yaml
   hallow-circle:
     svg:
@@ -11,5 +11,20 @@
     stroke-width: 0.5
     max-radius: 4
     fill: true
+    invert: false
+```
+<img width="642" height="441" alt="image" src="https://github.com/user-attachments/assets/b41f0e2f-cae4-47ee-8bda-c0babe8c41d3" />
+
+### Configuration 🔧
+```yaml
+  hallow-circle:
+    svg:
+      size:
+        width: 100
+        height: 100
+    sampling: 2
+    stroke-width: 0.5
+    max-radius: 4
+    fill: false
     invert: false
 ```
