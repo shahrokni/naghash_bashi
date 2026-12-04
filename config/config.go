@@ -11,8 +11,8 @@ import (
 type Method string
 
 const (
-	ASCII  Method = "ASCII"
-	Circle Method = "Circle"
+	ASCII        Method = "ASCII"
+	HallowCircle Method = "hallow-circle"
 )
 
 var cfg *Config
@@ -22,21 +22,31 @@ type Size struct {
 	Height int `yaml:"height"`
 }
 
-type SVG struct {
+type SVGConfig struct {
 	Size Size `yaml:"size"`
 }
 
 type ASCIIConfig struct {
-	Sampling   int    `yaml:"sampling"`
-	Characters string `yaml:"characters"`
-	FontSize   int    `yaml:"fontSize"`
-	FontFamily string `yaml:"fontFamily"`
-	Invert     bool   `yaml:"invert"`
-	SVG        SVG    `yaml:"svg"`
+	Sampling   int       `yaml:"sampling"`
+	Characters string    `yaml:"characters"`
+	FontSize   int       `yaml:"fontSize"`
+	FontFamily string    `yaml:"fontFamily"`
+	Invert     bool      `yaml:"invert"`
+	SVG        SVGConfig `yaml:"svg"`
+}
+
+type HallowCircleConfig struct {
+	Sampling    int       `yaml:"sampling"`
+	StrokeWidth float64   `yaml:"stroke-width"`
+	MaxRadius   float64   `yaml:"max-radius"`
+	Invert      bool      `yaml:"invert"`
+	Fill        bool      `yaml:"fill"`
+	SVG         SVGConfig `yaml:"svg"`
 }
 
 type ConversionConfig struct {
-	ASCII ASCIIConfig `yaml:ascii`
+	ASCII        ASCIIConfig        `yaml:"ascii"`
+	HallowCircle HallowCircleConfig `yaml:"hallow-circle"`
 }
 
 type Config struct {
@@ -68,8 +78,24 @@ func Get() Config {
 	return *cfg
 }
 
+func (c SVGConfig) validate() error {
+	if c.Size.Height > 100 || c.Size.Height <= 0 {
+		return fmt.Errorf("svg height should be between 1 and 100")
+	}
+
+	if c.Size.Width > 100 || c.Size.Width <= 0 {
+		return fmt.Errorf("svg width should be between 1 and 100")
+	}
+	return nil
+}
+
 func (c ASCIIConfig) validate() error {
 	var errs []error
+
+	if err := c.SVG.validate(); err != nil {
+		errs = append(errs, err)
+	}
+
 	if c.FontSize <= 0 || c.FontSize > 10 {
 		errs = append(errs, fmt.Errorf("font size must be between 1 and 10"))
 	}
@@ -82,12 +108,30 @@ func (c ASCIIConfig) validate() error {
 		errs = append(errs, fmt.Errorf("characters must not be empty"))
 	}
 
-	if c.SVG.Size.Height > 100 || c.SVG.Size.Height <= 0 {
-		errs = append(errs, fmt.Errorf("svg height should be between 1 and 100"))
-	}
-
 	if c.SVG.Size.Width > 100 || c.SVG.Size.Width <= 0 {
 		errs = append(errs, fmt.Errorf("svg width should be between 1 and 100"))
+	}
+
+	return errors.Join(errs...)
+}
+
+func (c HallowCircleConfig) validate() error {
+	var errs []error
+
+	if err := c.SVG.validate(); err != nil {
+		errs = append(errs, err)
+	}
+
+	if c.MaxRadius <= 0 {
+		errs = append(errs, fmt.Errorf("invalid max radius:%f", c.MaxRadius))
+	}
+
+	if c.Sampling <= 0 {
+		errs = append(errs, fmt.Errorf("sampling must be positive"))
+	}
+
+	if c.StrokeWidth <= 0 {
+		return fmt.Errorf("invalid stroke width: %f", c.StrokeWidth)
 	}
 
 	return errors.Join(errs...)
@@ -97,6 +141,8 @@ func (cfg *Config) Validate(method Method) error {
 	switch method {
 	case ASCII:
 		return cfg.Conversion.ASCII.validate()
+	case HallowCircle:
+		return cfg.Conversion.HallowCircle.validate()
 	default:
 		return fmt.Errorf("unsupported method: %s", method)
 	}

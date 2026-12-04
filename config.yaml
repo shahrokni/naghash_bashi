@@ -4,8 +4,18 @@ conversion:
       size:
         width: 100
         height: 100
-    sampling: 4
+    sampling: 2
     characters: "@MWN%#B8&$0o*+=-;:,."
     fontSize: 4
     fontFamily: monospace
+    invert: false
+  hallow-circle:
+    svg:
+      size:
+        width: 100
+        height: 100
+    sampling: 1
+    stroke-width: 0.5
+    max-radius: 2
+    fill: true
     invert: false
