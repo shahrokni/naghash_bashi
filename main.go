@@ -43,7 +43,7 @@ func validateFilePath(path string) error {
 
 func validateMethods(method config.Method) error {
 	switch method {
-	case config.ASCII, config.Circle:
+	case config.ASCII, config.HallowCircle:
 		return nil
 	default:
 		return fmt.Errorf("unsupported method %q", method)
@@ -68,16 +68,24 @@ func validateArgs(args []string) error {
 }
 
 func convert(img image.Image, method config.Method) error {
-	var err error
 	switch method {
 	case config.ASCII:
-		err = convertor.AsciiConvert(img)
-	case config.Circle:
-		err = convertor.CircleConvert(img)
+		err := convertor.AsciiConvert(img)
+		if err != nil {
+			return err
+		}
+	case config.HallowCircle:
+		err := convertor.HallowCircleConvert(img)
+		if err != nil {
+			return err
+		}
 	default:
-		err = convertor.AsciiConvert(img)
+		err := convertor.AsciiConvert(img)
+		if err != nil {
+			return err
+		}
 	}
-	return err
+	return nil
 }
 
 func loadImage(path string) (image.Image, error) {
