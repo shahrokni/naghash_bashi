@@ -14,6 +14,7 @@ const (
 	Group    = "group"
 	Rect     = "rect"
 	Ellipse  = "ellipse"
+	Circle   = "circle"
 	Line     = "line"
 	Polyline = "polyline"
 	polygon  = "Polygon"
@@ -43,11 +44,20 @@ type SVGElement struct {
 	ElementType SVGElementType
 	Class       string //todo: should be an array string
 	Text        TextElement
+	Circle      CircleElement
 }
 
 type TextElement struct {
 	Value    string
 	Position Position
+}
+
+type CircleElement struct {
+	CX          int
+	CY          int
+	R           float64
+	Fill        bool
+	StrokeWidth float64
 }
 
 type Position struct {
@@ -64,12 +74,19 @@ func escapeXML(value string) string {
 func exportTextElement(element *SVGElement) string {
 	te := element.Text
 	output := fmt.Sprintf("<text x=\"%d\" y=\"%d\"", te.Position.X, te.Position.Y)
-
-	// add class, if any
-	if len(element.Class) != 0 {
-		output += fmt.Sprintf(" class=\"%s\"", element.Class)
-	}
+	// TODO Add classes
 	output += fmt.Sprintf(">%s</text>", escapeXML(te.Value))
+	return output
+}
+
+func exportCircleElement(element *SVGElement) string {
+	e := element.Circle
+	// TODO Add classes
+	var fill = "none"
+	if e.Fill {
+		fill = "black"
+	}
+	output := fmt.Sprintf(`<circle  cx="%d" cy="%d" r="%f" stroke-width="%f" fill="%s" stroke="black"/>`, e.CX, e.CY, e.R, e.StrokeWidth, fill)
 	return output
 }
 
@@ -81,6 +98,24 @@ func addTextElement(body *SVG, new *SVGElement) error {
 
 	if text.Position.X < 0 || text.Position.Y < 0 {
 		return fmt.Errorf("text position X:%d and Y:%d is invalid", text.Position.X, text.Position.Y)
+	}
+
+	body.elements = append(body.elements, *new)
+	return nil
+}
+
+func addCircleElement(body *SVG, new *SVGElement) error {
+	circle := new.Circle
+	if circle.CX < 0 || circle.CY < 0 {
+		return fmt.Errorf("invalid cx:%d and cy:%d", circle.CX, circle.CY)
+	}
+
+	if circle.R <= 0 {
+		return fmt.Errorf("invalid radius: %f", circle.R)
+	}
+
+	if circle.StrokeWidth <= 0 {
+		return fmt.Errorf("invalid stroke width: %f", circle.StrokeWidth)
 	}
 
 	body.elements = append(body.elements, *new)
@@ -108,6 +143,13 @@ func AddToBody(svg *SVG, new *SVGElement) error {
 				return err
 			}
 		}
+	case Circle:
+		{
+			if err := addCircleElement(svg, new); err != nil {
+				return err
+			}
+		}
+
 	default:
 		return fmt.Errorf("element type %q is not valid", new.ElementType)
 	}
@@ -140,6 +182,10 @@ func Export(svg *SVG) (string, error) {
 		case Text:
 			{
 				output += exportTextElement(&el)
+			}
+		case Circle:
+			{
+				output += exportCircleElement(&el)
 			}
 		default:
 			return "", fmt.Errorf("no exporter found for %s", el.ElementType)
