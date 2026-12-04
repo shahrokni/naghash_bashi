@@ -1,3 +1,7 @@
+## Original Image
+<img width="330" height="228" alt="f16" src="https://github.com/user-attachments/assets/c48ba6b3-86e6-4e48-8736-659792455980" />
+
+## First
 <img width="641" height="440" alt="image" src="https://github.com/user-attachments/assets/5aaa2300-5a86-4218-85c3-5e07201408bc" />
 
 ### Configuration 🔧
@@ -13,6 +17,8 @@
     fill: true
     invert: false
 ```
+
+## Second
 <img width="642" height="441" alt="image" src="https://github.com/user-attachments/assets/b41f0e2f-cae4-47ee-8bda-c0babe8c41d3" />
 
 ### Configuration 🔧
