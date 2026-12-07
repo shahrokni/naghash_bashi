@@ -3,6 +3,8 @@ package convertor
 import (
 	"image"
 	"image/color"
+	"math"
+	"runtime"
 )
 
 func grayScale(r, g, b uint32) float64 {
@@ -32,4 +34,11 @@ func averageGray(img *image.Gray, cell image.Rectangle) uint8 {
 	}
 	count := cell.Dx() * cell.Dy()
 	return uint8(sum / uint64(count))
+}
+
+func WorkerCount(n int) int {
+	if n <= 1 {
+		return 1
+	}
+	return min(runtime.GOMAXPROCS(0), max(1, int(math.Log10(float64(n)))))
 }

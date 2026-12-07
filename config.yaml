@@ -1,3 +1,4 @@
+with-metadata: 
 conversion:
   ascii:
     svg:
@@ -8,4 +9,14 @@ conversion:
     characters: "@MWN%#B8&$0o*+=-;:,."
     fontSize: 4
     fontFamily: monospace
+    invert: false
+  hallow-circle:
+    svg:
+      size:
+        width: 100
+        height: 100
+    sampling: 4
+    stroke-width: 0.5
+    max-radius: 4
+    fill: false
     invert: false
