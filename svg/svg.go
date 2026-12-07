@@ -24,13 +24,13 @@ const (
 )
 
 type SVG struct {
-	styles     map[string]map[string]string
-	elements   []SVGElement
-	ViewBox    ViewBox
-	FontFamily string
-	FontSize   int
-	Width      int
-	Hight      int
+	styles         map[string]map[string]string
+	ElementBuckets [][]SVGElement
+	ViewBox        ViewBox
+	FontFamily     string
+	FontSize       int
+	Width          int
+	Hight          int
 }
 
 type ViewBox struct {
@@ -91,7 +91,7 @@ func exportCircleElement(element *SVGElement) string {
 	return output
 }
 
-func addTextElement(body *SVG, new *SVGElement) error {
+func addTextElement(body *SVG, new *SVGElement, bucketId *int) error {
 	text := new.Text
 	if len(text.Value) == 0 {
 		return errors.New("text can not be empty")
@@ -101,11 +101,11 @@ func addTextElement(body *SVG, new *SVGElement) error {
 		return fmt.Errorf("text position X:%d and Y:%d is invalid", text.Position.X, text.Position.Y)
 	}
 
-	body.elements = append(body.elements, *new)
+	body.ElementBuckets[*bucketId] = append(body.ElementBuckets[*bucketId], *new)
 	return nil
 }
 
-func addCircleElement(body *SVG, new *SVGElement) error {
+func addCircleElement(body *SVG, new *SVGElement, bucketId *int) error {
 	circle := new.Circle
 	if circle.CX < 0 || circle.CY < 0 {
 		return fmt.Errorf("invalid cx:%d and cy:%d", circle.CX, circle.CY)
@@ -119,11 +119,11 @@ func addCircleElement(body *SVG, new *SVGElement) error {
 		return fmt.Errorf("invalid stroke width: %f", circle.StrokeWidth)
 	}
 
-	body.elements = append(body.elements, *new)
+	body.ElementBuckets[*bucketId] = append(body.ElementBuckets[*bucketId], *new)
 	return nil
 }
 
-func AddToBody(svg *SVG, new *SVGElement) error {
+func AddToElementBuckets(svg *SVG, new *SVGElement, bucketId *int) error {
 
 	if svg == nil {
 		return errors.New("body can not be nil")
@@ -140,13 +140,13 @@ func AddToBody(svg *SVG, new *SVGElement) error {
 	switch new.ElementType {
 	case Text:
 		{
-			if err := addTextElement(svg, new); err != nil {
+			if err := addTextElement(svg, new, bucketId); err != nil {
 				return err
 			}
 		}
 	case Circle:
 		{
-			if err := addCircleElement(svg, new); err != nil {
+			if err := addCircleElement(svg, new, bucketId); err != nil {
 				return err
 			}
 		}
@@ -179,19 +179,22 @@ func Export(svg *SVG) (string, error) {
 		svg.FontFamily,
 		svg.FontSize)
 
-	for _, el := range svg.elements {
-		switch el.ElementType {
-		case Text:
-			{
-				output.WriteString(exportTextElement(&el))
+	for _, b := range svg.ElementBuckets {
+		for _, el := range b {
+			switch el.ElementType {
+			case Text:
+				{
+					output.WriteString(exportTextElement(&el))
+				}
+			case Circle:
+				{
+					output.WriteString(exportCircleElement(&el))
+				}
+			default:
+				return "", fmt.Errorf("no exporter found for %s", el.ElementType)
 			}
-		case Circle:
-			{
-				output.WriteString(exportCircleElement(&el))
-			}
-		default:
-			return "", fmt.Errorf("no exporter found for %s", el.ElementType)
 		}
+
 	}
 
 	output.WriteString("</svg>")

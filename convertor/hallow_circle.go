@@ -5,6 +5,7 @@ import (
 	"image"
 	"naghash_bashi/config"
 	"naghash_bashi/svg"
+	"sync"
 	"time"
 )
 
@@ -20,7 +21,45 @@ func grayToCircle(gray uint8) float64 {
 	return rmax - r
 }
 
+func processBucket(b *Bucket,
+	sampling *int,
+	svgBody *svg.SVG,
+	gray *image.Gray,
+	c *config.Config,
+	wg *sync.WaitGroup,
+	id *int) error {
+	defer wg.Done()
+	for y := b.YFrom; y < b.YTo; y += *sampling {
+		for x := b.XFrom; x < b.XTo; x += *sampling {
+			cell := image.Rect(x, y, min(x+*sampling, b.XTo), min(y+*sampling, b.YTo))
+			avg := averageGray(gray, cell)
+			r := grayToCircle(avg)
+			if r == 0 {
+				continue
+			}
+
+			e := &svg.SVGElement{
+				Id: fmt.Sprintf("%s-%d-%d", svg.Circle, x, y),
+				Circle: svg.CircleElement{
+					CX:          x,
+					CY:          y,
+					R:           r,
+					StrokeWidth: c.Conversion.HallowCircle.StrokeWidth,
+					Fill:        c.Conversion.HallowCircle.Fill,
+				},
+				ElementType: svg.Circle,
+			}
+
+			if err := svg.AddToElementBuckets(svgBody, e, id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func HallowCircleConvert(img image.Image) error {
+	fmt.Print("hallow-circle convert started\n")
 	c := config.Get()
 	gray := toGrayScale(img)
 	bounds := gray.Bounds()
@@ -38,31 +77,40 @@ func HallowCircleConvert(img image.Image) error {
 
 	sampling := c.Conversion.HallowCircle.Sampling
 
-	for y := bounds.Min.Y; y < bounds.Max.Y; y += sampling {
-		for x := bounds.Min.X; x < bounds.Max.X; x += sampling {
-			cell := image.Rect(x, y, min(x+sampling, bounds.Max.X), min(y+sampling, bounds.Max.Y))
-			avg := averageGray(gray, cell)
-			r := grayToCircle(avg)
-			if r == 0 {
-				continue
-			}
-			e := &svg.SVGElement{
-				Id: fmt.Sprintf("%s-%d-%d", svg.Circle, x, y),
-				Circle: svg.CircleElement{
-					CX:          x,
-					CY:          y,
-					R:           r,
-					StrokeWidth: c.Conversion.HallowCircle.StrokeWidth,
-					Fill:        c.Conversion.HallowCircle.Fill,
-				},
-				ElementType: svg.Circle,
-			}
-			if err := svg.AddToBody(svgBody, e); err != nil {
-				return err
-			}
+	var buckets []Bucket
+	n := bounds.Dx() * bounds.Dy()
+	wn := WorkerCount(n)
 
+	yChunkStep := max(1, bounds.Dy()/wn)
+	xChunkStep := max(1, bounds.Dx()/wn)
+
+	// create buckets
+	for y := bounds.Min.Y; y < bounds.Max.Y; y += yChunkStep {
+		for x := bounds.Min.X; x < bounds.Max.X; x += xChunkStep {
+			buckets = append(buckets, Bucket{
+				XFrom: x,
+				YFrom: y,
+				XTo:   min(x+xChunkStep, bounds.Max.X) - 1,
+				YTo:   min(y+yChunkStep, bounds.Max.Y) - 1,
+			})
 		}
 	}
+
+	svgBody.ElementBuckets = make([][]svg.SVGElement, len(buckets))
+
+	var wg sync.WaitGroup
+	for i, b := range buckets {
+		fmt.Printf("bucket %d is being processed - from (%d,%d) to (%d,%d)\n",
+			i,
+			b.XFrom,
+			b.YFrom,
+			b.XTo,
+			b.YTo)
+		wg.Add(1)
+		go processBucket(&b, &sampling, svgBody, gray, &c, &wg, &i)
+	}
+
+	wg.Wait()
 	ts := time.Now().Format("2006-01-02_15-04-05")
 	path := fmt.Sprintf("output/output_%s_%s.svg", ts, config.HallowCircle)
 	if err := svg.ExportFile(svgBody, path); err != nil {
