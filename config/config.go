@@ -50,7 +50,8 @@ type ConversionConfig struct {
 }
 
 type Config struct {
-	Conversion ConversionConfig `yaml:"conversion"`
+	Conversion   ConversionConfig `yaml:"conversion"`
+	WithMetadata bool             `yaml:"with-metadata"`
 }
 
 func Load() (*Config, error) {

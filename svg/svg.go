@@ -196,7 +196,6 @@ func Export(svg *SVG) (string, error) {
 		}
 
 	}
-
 	output.WriteString("</svg>")
 	return output.String(), nil
 }

@@ -21,13 +21,14 @@ func grayToCircle(gray uint8) float64 {
 	return rmax - r
 }
 
-func processBucket(b *Bucket,
+func processBucket(
+	b Bucket,
 	sampling *int,
 	svgBody *svg.SVG,
 	gray *image.Gray,
 	c *config.Config,
 	wg *sync.WaitGroup,
-	id *int) error {
+	id int) error {
 	defer wg.Done()
 	for y := b.YFrom; y < b.YTo; y += *sampling {
 		for x := b.XFrom; x < b.XTo; x += *sampling {
@@ -50,7 +51,7 @@ func processBucket(b *Bucket,
 				ElementType: svg.Circle,
 			}
 
-			if err := svg.AddToElementBuckets(svgBody, e, id); err != nil {
+			if err := svg.AddToElementBuckets(svgBody, e, &id); err != nil {
 				return err
 			}
 		}
@@ -74,16 +75,12 @@ func HallowCircleConvert(img image.Image) error {
 		Width: c.Conversion.HallowCircle.SVG.Size.Width,
 		Hight: c.Conversion.HallowCircle.SVG.Size.Height,
 	}
-
 	sampling := c.Conversion.HallowCircle.Sampling
-
 	var buckets []Bucket
 	n := bounds.Dx() * bounds.Dy()
 	wn := WorkerCount(n)
-
 	yChunkStep := max(1, bounds.Dy()/wn)
 	xChunkStep := max(1, bounds.Dx()/wn)
-
 	// create buckets
 	for y := bounds.Min.Y; y < bounds.Max.Y; y += yChunkStep {
 		for x := bounds.Min.X; x < bounds.Max.X; x += xChunkStep {
@@ -107,7 +104,7 @@ func HallowCircleConvert(img image.Image) error {
 			b.XTo,
 			b.YTo)
 		wg.Add(1)
-		go processBucket(&b, &sampling, svgBody, gray, &c, &wg, &i)
+		go processBucket(b, &sampling, svgBody, gray, &c, &wg, i)
 	}
 
 	wg.Wait()
