@@ -1,5 +1,8 @@
+# NaghashBashi 🎨🧑‍🎨
 <img width="827" height="476" alt="image" src="https://github.com/user-attachments/assets/35b7fade-ff8f-4980-84d8-ba887160b93f" />
 
+NaghashBashi is a lightweight image processing tool written in Go that transforms raster images into stylized `SVG` artwork.
+It uses geometric patterns and halftone techniques to represent image intensity, combining digital image processing with creative coding. 
 
 
 ## Original Image
