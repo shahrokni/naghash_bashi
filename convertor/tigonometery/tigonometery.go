@@ -21,9 +21,10 @@ func grayToWave(gray uint8) WaveParams {
 
 	c := config.Get()
 	t := c.Conversion.Trigonometry.Threshold
+	invert := c.Conversion.Trigonometry.Invert
 
-	/* for the shades near white no wave should be printed */
-	if gray >= t {
+	skip := (invert == false && gray > t) || (invert == true && gray < t)
+	if skip {
 		return WaveParams{
 			Draw: false,
 		}
@@ -32,7 +33,7 @@ func grayToWave(gray uint8) WaveParams {
 	amx := c.Conversion.Trigonometry.MaxAmplitude
 	d := 1 - (float64(gray) / float64(t))
 
-	if c.Conversion.Trigonometry.Invert {
+	if invert {
 		d = 1 - d
 	}
 
@@ -85,7 +86,8 @@ func processBucket(
 			e := &svg.SVGElement{
 				Id: fmt.Sprintf("%s-%d-%d", svg.Path, x, y),
 				Path: svg.PathElement{
-					D: d.String(),
+					D:           d.String(),
+					StrokeWidth: c.Conversion.Trigonometry.StrokeWidth,
 				},
 				ElementType: svg.Path,
 			}

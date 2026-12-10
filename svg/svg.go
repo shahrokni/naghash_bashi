@@ -55,7 +55,8 @@ type TextElement struct {
 }
 
 type PathElement struct {
-	D string
+	D           string
+	StrokeWidth float64
 }
 
 type CircleElement struct {
@@ -87,7 +88,7 @@ func exportTextElement(element *SVGElement) string {
 
 func exportPathElement(element *SVGElement) string {
 	e := element.Path
-	output := fmt.Sprintf(`<path d="%s" fill="none" stroke="black" stroke-width="0.5" />`, e.D)
+	output := fmt.Sprintf(`<path d="%s" fill="none" stroke="black" stroke-width="%f" />`, e.D, e.StrokeWidth)
 	return output
 }
 

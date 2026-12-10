@@ -175,6 +175,10 @@ func (c TrigonometryConfig) validate() error {
 		errs = append(errs, fmt.Errorf("invalid step %f", c.Step))
 	}
 
+	if c.Sampling <= 0 {
+		errs = append(errs, fmt.Errorf("sampling must be positive"))
+	}
+
 	if c.StrokeWidth <= 0 {
 		errs = append(errs, fmt.Errorf("invalid stroke-width %f", c.StrokeWidth))
 	}
