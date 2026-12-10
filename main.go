@@ -8,7 +8,9 @@ import (
 	_ "image/png"
 	"log"
 	"naghash_bashi/config"
-	"naghash_bashi/convertor"
+	"naghash_bashi/convertor/ascii"
+	hallowCircle "naghash_bashi/convertor/hallow_circle"
+	trigonometry "naghash_bashi/convertor/tigonometery"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,7 +45,7 @@ func validateFilePath(path string) error {
 
 func validateMethods(method config.Method) error {
 	switch method {
-	case config.ASCII, config.HallowCircle:
+	case config.ASCII, config.HallowCircle, config.Trigonometry:
 		return nil
 	default:
 		return fmt.Errorf("unsupported method %q", method)
@@ -70,17 +72,22 @@ func validateArgs(args []string) error {
 func convert(img image.Image, method config.Method) error {
 	switch method {
 	case config.ASCII:
-		err := convertor.AsciiConvert(img)
+		err := ascii.AsciiConvert(img)
 		if err != nil {
 			return err
 		}
 	case config.HallowCircle:
-		err := convertor.HallowCircleConvert(img)
+		err := hallowCircle.HallowCircleConvert(img)
+		if err != nil {
+			return err
+		}
+	case config.Trigonometry:
+		err := trigonometry.TrigonometryConvert(img)
 		if err != nil {
 			return err
 		}
 	default:
-		err := convertor.AsciiConvert(img)
+		err := ascii.AsciiConvert(img)
 		if err != nil {
 			return err
 		}

@@ -11,8 +11,9 @@ import (
 type Method string
 
 const (
-	ASCII        Method = "ASCII"
+	ASCII        Method = "ascii"
 	HallowCircle Method = "hallow-circle"
+	Trigonometry Method = "trigonometry"
 )
 
 var cfg *Config
@@ -20,6 +21,11 @@ var cfg *Config
 type Size struct {
 	Width  int `yaml:"width"`
 	Height int `yaml:"height"`
+}
+
+type ThresholdConfig struct {
+	Dark  uint8 `yaml:"dark"`
+	Light uint8 `yaml:"light"`
 }
 
 type SVGConfig struct {
@@ -44,9 +50,22 @@ type HallowCircleConfig struct {
 	SVG         SVGConfig `yaml:"svg"`
 }
 
+type TrigonometryConfig struct {
+	Sampling     int             `yaml:"sampling"`
+	StrokeWidth  float64         `yaml:"stroke-width"`
+	Function     string          `yaml:"fn"`
+	MaxAmplitude float64         `yaml:"max-amplitude"`
+	WaveLength   float64         `yaml:"wave-length"`
+	Step         float64         `yaml:"step"`
+	Threshold    ThresholdConfig `yaml:"threshold"`
+	Invert       bool            `yaml:"invert"`
+	SVG          SVGConfig       `yaml:"svg"`
+}
+
 type ConversionConfig struct {
 	ASCII        ASCIIConfig        `yaml:"ascii"`
 	HallowCircle HallowCircleConfig `yaml:"hallow-circle"`
+	Trigonometry TrigonometryConfig `yaml:"trigonometry"`
 }
 
 type Config struct {
@@ -77,6 +96,13 @@ func Load() (*Config, error) {
 
 func Get() Config {
 	return *cfg
+}
+
+func (c ThresholdConfig) validate() error {
+	if c.Light < c.Dark {
+		return fmt.Errorf("light threshold should not be less than dark threshold")
+	}
+	return nil
 }
 
 func (c SVGConfig) validate() error {
@@ -138,12 +164,52 @@ func (c HallowCircleConfig) validate() error {
 	return errors.Join(errs...)
 }
 
+func (c TrigonometryConfig) validate() error {
+	var errs []error
+
+	if err := c.SVG.validate(); err != nil {
+		errs = append(errs, err)
+	}
+
+	if c.Function != "sin" {
+		errs = append(errs, fmt.Errorf("invalid %s function ", c.Function))
+	}
+
+	if c.MaxAmplitude <= 0 {
+		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", c.MaxAmplitude))
+	}
+
+	if c.WaveLength <= 0 {
+		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", c.WaveLength))
+	}
+
+	if c.Step <= 0 {
+		errs = append(errs, fmt.Errorf("invalid step %f", c.Step))
+	}
+
+	if c.Sampling <= 0 {
+		errs = append(errs, fmt.Errorf("sampling must be positive"))
+	}
+
+	if c.StrokeWidth <= 0 {
+		errs = append(errs, fmt.Errorf("invalid stroke-width %f", c.StrokeWidth))
+	}
+
+	if err := c.Threshold.validate(); err != nil {
+		errs = append(errs, err)
+	}
+
+	return errors.Join(errs...)
+}
+
 func (cfg *Config) Validate(method Method) error {
 	switch method {
 	case ASCII:
 		return cfg.Conversion.ASCII.validate()
 	case HallowCircle:
 		return cfg.Conversion.HallowCircle.validate()
+	case Trigonometry:
+		return cfg.Conversion.Trigonometry.validate()
 	default:
 		return fmt.Errorf("unsupported method: %s", method)
 	}

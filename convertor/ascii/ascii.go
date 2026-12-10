@@ -1,9 +1,10 @@
-package convertor
+package ascii
 
 import (
 	"fmt"
 	"image"
 	"naghash_bashi/config"
+	"naghash_bashi/convertor"
 	"naghash_bashi/svg"
 	"time"
 )
@@ -22,7 +23,7 @@ func grayToChar(gray uint8) byte {
 
 func AsciiConvert(img image.Image) error {
 	c := config.Get()
-	gray := toGrayScale(img)
+	gray := convertor.ToGrayScale(img)
 	bounds := gray.Bounds()
 
 	svgBody := &svg.SVG{
@@ -43,7 +44,7 @@ func AsciiConvert(img image.Image) error {
 	for y := bounds.Min.Y; y < bounds.Max.Y; y += sampling {
 		for x := bounds.Min.X; x < bounds.Max.X; x += sampling {
 			cell := image.Rect(x, y, min(x+sampling, bounds.Max.X), min(y+sampling, bounds.Max.Y))
-			avg := averageGray(gray, cell)
+			avg := convertor.AverageGray(gray, cell)
 			char := grayToChar(avg)
 			e := &svg.SVGElement{
 				Id: fmt.Sprintf("%s-%d-%d", svg.Text, x, y),

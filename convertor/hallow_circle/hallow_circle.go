@@ -1,9 +1,10 @@
-package convertor
+package hallowCircle
 
 import (
 	"fmt"
 	"image"
 	"naghash_bashi/config"
+	"naghash_bashi/convertor"
 	"naghash_bashi/svg"
 	"sync"
 	"time"
@@ -22,7 +23,7 @@ func grayToCircle(gray uint8) float64 {
 }
 
 func processBucket(
-	b Bucket,
+	b convertor.Bucket,
 	sampling *int,
 	svgBody *svg.SVG,
 	gray *image.Gray,
@@ -33,7 +34,7 @@ func processBucket(
 	for y := b.YFrom; y < b.YTo; y += *sampling {
 		for x := b.XFrom; x < b.XTo; x += *sampling {
 			cell := image.Rect(x, y, min(x+*sampling, b.XTo), min(y+*sampling, b.YTo))
-			avg := averageGray(gray, cell)
+			avg := convertor.AverageGray(gray, cell)
 			r := grayToCircle(avg)
 			if r == 0 {
 				continue
@@ -62,7 +63,7 @@ func processBucket(
 func HallowCircleConvert(img image.Image) error {
 	fmt.Print("hallow-circle convert started\n")
 	c := config.Get()
-	gray := toGrayScale(img)
+	gray := convertor.ToGrayScale(img)
 	bounds := gray.Bounds()
 
 	svgBody := &svg.SVG{
@@ -76,15 +77,15 @@ func HallowCircleConvert(img image.Image) error {
 		Hight: c.Conversion.HallowCircle.SVG.Size.Height,
 	}
 	sampling := c.Conversion.HallowCircle.Sampling
-	var buckets []Bucket
+	var buckets []convertor.Bucket
 	n := bounds.Dx() * bounds.Dy()
-	wn := WorkerCount(n)
+	wn := convertor.WorkerCount(n)
 	yChunkStep := max(1, bounds.Dy()/wn)
 	xChunkStep := max(1, bounds.Dx()/wn)
-	// create buckets
+
 	for y := bounds.Min.Y; y < bounds.Max.Y; y += yChunkStep {
 		for x := bounds.Min.X; x < bounds.Max.X; x += xChunkStep {
-			buckets = append(buckets, Bucket{
+			buckets = append(buckets, convertor.Bucket{
 				XFrom: x,
 				YFrom: y,
 				XTo:   min(x+xChunkStep, bounds.Max.X) - 1,
