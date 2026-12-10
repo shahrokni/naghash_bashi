@@ -31,6 +31,11 @@ func grayToWave(gray uint8) WaveParams {
 
 	amx := c.Conversion.Trigonometry.MaxAmplitude
 	d := 1 - (float64(gray) / float64(t))
+
+	if c.Conversion.Trigonometry.Invert {
+		d = 1 - d
+	}
+
 	amp := amx * d
 
 	return WaveParams{
@@ -106,11 +111,11 @@ func TrigonometryConvert(img image.Image) error {
 			Width: bounds.Dx(),
 			Hight: bounds.Dy(),
 		},
-		Width: c.Conversion.HallowCircle.SVG.Size.Width,
-		Hight: c.Conversion.HallowCircle.SVG.Size.Height,
+		Width: c.Conversion.Trigonometry.SVG.Size.Width,
+		Hight: c.Conversion.Trigonometry.SVG.Size.Height,
 	}
 
-	sampling := c.Conversion.HallowCircle.Sampling
+	sampling := c.Conversion.Trigonometry.Sampling
 	var buckets []convertor.Bucket
 	n := bounds.Dx() * bounds.Dy()
 	wn := convertor.WorkerCount(n)
@@ -123,8 +128,8 @@ func TrigonometryConvert(img image.Image) error {
 			buckets = append(buckets, convertor.Bucket{
 				XFrom: x,
 				YFrom: y,
-				XTo:   min(x+xChunkStep, bounds.Max.X) - 1,
-				YTo:   min(y+yChunkStep, bounds.Max.Y) - 1,
+				XTo:   min(x+xChunkStep, bounds.Max.X),
+				YTo:   min(y+yChunkStep, bounds.Max.Y),
 			})
 		}
 	}

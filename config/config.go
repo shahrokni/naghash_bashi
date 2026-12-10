@@ -51,7 +51,6 @@ type TrigonometryConfig struct {
 	Function     string    `yaml:"fn"`
 	MaxAmplitude float64   `yaml:"max-amplitude"`
 	WaveLength   float64   `yaml:"wave-length"`
-	LineSpacing  float64   `yaml:"line-spacing"`
 	Step         float64   `yaml:"step"`
 	Threshold    uint8     `yaml:"threshold"`
 	Invert       bool      `yaml:"invert"`
@@ -164,10 +163,6 @@ func (c TrigonometryConfig) validate() error {
 		errs = append(errs, fmt.Errorf("invalid %s function ", c.Function))
 	}
 
-	if c.LineSpacing <= 0 {
-		errs = append(errs, fmt.Errorf("invalid line-spacing %f", c.LineSpacing))
-	}
-
 	if c.MaxAmplitude <= 0 {
 		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", c.MaxAmplitude))
 	}
@@ -176,8 +171,12 @@ func (c TrigonometryConfig) validate() error {
 		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", c.WaveLength))
 	}
 
-	if c.Step < 0 {
+	if c.Step <= 0 {
 		errs = append(errs, fmt.Errorf("invalid step %f", c.Step))
+	}
+
+	if c.StrokeWidth <= 0 {
+		errs = append(errs, fmt.Errorf("invalid stroke-width %f", c.StrokeWidth))
 	}
 
 	return errors.Join(errs...)
