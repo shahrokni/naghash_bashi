@@ -11,8 +11,9 @@ import (
 type Method string
 
 const (
-	ASCII        Method = "ASCII"
+	ASCII        Method = "ascii"
 	HallowCircle Method = "hallow-circle"
+	Trigonometry Method = "trigonometry"
 )
 
 var cfg *Config
@@ -44,9 +45,23 @@ type HallowCircleConfig struct {
 	SVG         SVGConfig `yaml:"svg"`
 }
 
+type TrigonometryConfig struct {
+	Sampling     int       `yaml:"sampling"`
+	StrokeWidth  float64   `yaml:"stroke-width"`
+	Function     string    `yaml:"fn"`
+	MaxAmplitude float64   `yaml:"max-amplitude"`
+	WaveLength   float64   `yaml:"wave-length"`
+	LineSpacing  float64   `yaml:"line-spacing"`
+	Step         float64   `yaml:"step"`
+	Threshold    uint8     `yaml:"threshold"`
+	Invert       bool      `yaml:"invert"`
+	SVG          SVGConfig `yaml:"svg"`
+}
+
 type ConversionConfig struct {
 	ASCII        ASCIIConfig        `yaml:"ascii"`
 	HallowCircle HallowCircleConfig `yaml:"hallow-circle"`
+	Trigonometry TrigonometryConfig `yaml:"trigonometry"`
 }
 
 type Config struct {
@@ -138,12 +153,45 @@ func (c HallowCircleConfig) validate() error {
 	return errors.Join(errs...)
 }
 
+func (c TrigonometryConfig) validate() error {
+	var errs []error
+
+	if err := c.SVG.validate(); err != nil {
+		errs = append(errs, err)
+	}
+
+	if c.Function != "sin" {
+		errs = append(errs, fmt.Errorf("invalid %s function ", c.Function))
+	}
+
+	if c.LineSpacing <= 0 {
+		errs = append(errs, fmt.Errorf("invalid line-spacing %f", c.LineSpacing))
+	}
+
+	if c.MaxAmplitude <= 0 {
+		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", c.MaxAmplitude))
+	}
+
+	if c.WaveLength <= 0 {
+		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", c.WaveLength))
+	}
+
+	if c.Step < 0 {
+		errs = append(errs, fmt.Errorf("invalid step %f", c.Step))
+	}
+
+	return errors.Join(errs...)
+
+}
+
 func (cfg *Config) Validate(method Method) error {
 	switch method {
 	case ASCII:
 		return cfg.Conversion.ASCII.validate()
 	case HallowCircle:
 		return cfg.Conversion.HallowCircle.validate()
+	case Trigonometry:
+		return cfg.Conversion.Trigonometry.validate()
 	default:
 		return fmt.Errorf("unsupported method: %s", method)
 	}

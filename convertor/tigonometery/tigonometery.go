@@ -1,28 +1,51 @@
-package convertor
+package trigonometry
 
 import (
 	"fmt"
 	"image"
+	"math"
 	"naghash_bashi/config"
+	"naghash_bashi/convertor"
 	"naghash_bashi/svg"
+	"strings"
 	"sync"
 	"time"
 )
 
-/* returns a radius mapped to gray-scale */
-func grayToCircle(gray uint8) float64 {
-	c := config.Get()
-	rmax := float64(c.Conversion.HallowCircle.MaxRadius)
-	r := rmax * (1 - float64(gray)/255.0)
+type WaveParams struct {
+	Draw      bool
+	Amplitude float64
+}
 
-	if !c.Conversion.HallowCircle.Invert {
-		return r
+func grayToWave(gray uint8) WaveParams {
+
+	c := config.Get()
+	t := c.Conversion.Trigonometry.Threshold
+
+	/* for the shades near white no wave should be printed */
+	if gray >= t {
+		return WaveParams{
+			Draw: false,
+		}
 	}
-	return rmax - r
+
+	amx := c.Conversion.Trigonometry.MaxAmplitude
+	d := 1 - (float64(gray) / float64(t))
+	amp := amx * d
+
+	return WaveParams{
+		Draw:      true,
+		Amplitude: amp,
+	}
+}
+
+func sin(a, yStart, x, waveLength, phase float64) float64 {
+	omega := 2 * math.Pi / waveLength
+	return yStart + a*math.Sin(omega*x+phase)
 }
 
 func processBucket(
-	b Bucket,
+	b convertor.Bucket,
 	sampling *int,
 	svgBody *svg.SVG,
 	gray *image.Gray,
@@ -33,22 +56,33 @@ func processBucket(
 	for y := b.YFrom; y < b.YTo; y += *sampling {
 		for x := b.XFrom; x < b.XTo; x += *sampling {
 			cell := image.Rect(x, y, min(x+*sampling, b.XTo), min(y+*sampling, b.YTo))
-			avg := averageGray(gray, cell)
-			r := grayToCircle(avg)
-			if r == 0 {
+			avg := convertor.AverageGray(gray, cell)
+			w := grayToWave(avg)
+			if !w.Draw {
 				continue
 			}
 
+			var d strings.Builder
+			step := c.Conversion.Trigonometry.Step
+			start := float64(x)
+			end := float64(cell.Max.X)
+			wl := c.Conversion.Trigonometry.WaveLength
+
+			fmt.Fprintf(&d, "M %.3f %.3f ", start, sin(w.Amplitude, float64(y), start, wl, 0))
+
+			for px := start + step; px < end; px += step {
+				py := sin(w.Amplitude, float64(y), px, wl, 0)
+				fmt.Fprintf(&d, "L %.3f %.3f ", px, py)
+			}
+
+			fmt.Fprintf(&d, "L %.3f %.3f", end, sin(w.Amplitude, float64(y), end, wl, 0))
+
 			e := &svg.SVGElement{
-				Id: fmt.Sprintf("%s-%d-%d", svg.Circle, x, y),
-				Circle: svg.CircleElement{
-					CX:          x,
-					CY:          y,
-					R:           r,
-					StrokeWidth: c.Conversion.HallowCircle.StrokeWidth,
-					Fill:        c.Conversion.HallowCircle.Fill,
+				Id: fmt.Sprintf("%s-%d-%d", svg.Path, x, y),
+				Path: svg.PathElement{
+					D: d.String(),
 				},
-				ElementType: svg.Circle,
+				ElementType: svg.Path,
 			}
 
 			if err := svg.AddToElementBuckets(svgBody, e, &id); err != nil {
@@ -59,10 +93,10 @@ func processBucket(
 	return nil
 }
 
-func HallowCircleConvert(img image.Image) error {
-	fmt.Print("hallow-circle convert started\n")
+func TrigonometryConvert(img image.Image) error {
+	fmt.Print("trigonometry convert started\n")
 	c := config.Get()
-	gray := toGrayScale(img)
+	gray := convertor.ToGrayScale(img)
 	bounds := gray.Bounds()
 
 	svgBody := &svg.SVG{
@@ -75,16 +109,18 @@ func HallowCircleConvert(img image.Image) error {
 		Width: c.Conversion.HallowCircle.SVG.Size.Width,
 		Hight: c.Conversion.HallowCircle.SVG.Size.Height,
 	}
+
 	sampling := c.Conversion.HallowCircle.Sampling
-	var buckets []Bucket
+	var buckets []convertor.Bucket
 	n := bounds.Dx() * bounds.Dy()
-	wn := WorkerCount(n)
+	wn := convertor.WorkerCount(n)
 	yChunkStep := max(1, bounds.Dy()/wn)
 	xChunkStep := max(1, bounds.Dx()/wn)
-	// create buckets
+
+	//TODO
 	for y := bounds.Min.Y; y < bounds.Max.Y; y += yChunkStep {
 		for x := bounds.Min.X; x < bounds.Max.X; x += xChunkStep {
-			buckets = append(buckets, Bucket{
+			buckets = append(buckets, convertor.Bucket{
 				XFrom: x,
 				YFrom: y,
 				XTo:   min(x+xChunkStep, bounds.Max.X) - 1,
@@ -109,10 +145,9 @@ func HallowCircleConvert(img image.Image) error {
 
 	wg.Wait()
 	ts := time.Now().Format("2006-01-02_15-04-05")
-	path := fmt.Sprintf("output/output_%s_%s.svg", ts, config.HallowCircle)
+	path := fmt.Sprintf("output/output_%s_%s.svg", ts, config.Trigonometry)
 	if err := svg.ExportFile(svgBody, path); err != nil {
 		return err
 	}
 	return nil
-
 }
