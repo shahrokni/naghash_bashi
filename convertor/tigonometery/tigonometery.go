@@ -1,6 +1,7 @@
 package trigonometry
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"math"
@@ -57,7 +58,8 @@ func processBucket(
 	gray *image.Gray,
 	c *config.Config,
 	wg *sync.WaitGroup,
-	id int) error {
+	ch chan error,
+	id int) {
 	defer wg.Done()
 	for y := b.YFrom; y < b.YTo; y += *sampling {
 		for x := b.XFrom; x < b.XTo; x += *sampling {
@@ -93,11 +95,11 @@ func processBucket(
 			}
 
 			if err := svg.AddToElementBuckets(svgBody, e, &id); err != nil {
-				return err
+				ch <- err
 			}
 		}
 	}
-	return nil
+
 }
 
 func TrigonometryConvert(img image.Image) error {
@@ -139,6 +141,8 @@ func TrigonometryConvert(img image.Image) error {
 	svgBody.ElementBuckets = make([][]svg.SVGElement, len(buckets))
 
 	var wg sync.WaitGroup
+	ch := make(chan error, 3)
+
 	for i, b := range buckets {
 		fmt.Printf("bucket %d is being processed - from (%d,%d) to (%d,%d)\n",
 			i,
@@ -147,10 +151,21 @@ func TrigonometryConvert(img image.Image) error {
 			b.XTo,
 			b.YTo)
 		wg.Add(1)
-		go processBucket(b, &sampling, svgBody, gray, &c, &wg, i)
+		go processBucket(b, &sampling, svgBody, gray, &c, &wg, ch, i)
 	}
 
 	wg.Wait()
+	close(ch)
+
+	var errs []error
+	for err := range ch {
+		errs = append(errs, err)
+	}
+
+	if len(errs) != 0 {
+		return errors.Join(errs...)
+	}
+
 	ts := time.Now().Format("2006-01-02_15-04-05")
 	path := fmt.Sprintf("output/output_%s_%s.svg", ts, config.Trigonometry)
 	if err := svg.ExportFile(svgBody, path); err != nil {
