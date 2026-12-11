@@ -141,7 +141,7 @@ func TrigonometryConvert(img image.Image) error {
 	svgBody.ElementBuckets = make([][]svg.SVGElement, len(buckets))
 
 	var wg sync.WaitGroup
-	ch := make(chan error, 3)
+	ch := make(chan error)
 
 	for i, b := range buckets {
 		fmt.Printf("bucket %d is being processed - from (%d,%d) to (%d,%d)\n",
@@ -154,8 +154,10 @@ func TrigonometryConvert(img image.Image) error {
 		go processBucket(b, &sampling, svgBody, gray, &c, &wg, ch, i)
 	}
 
-	wg.Wait()
-	close(ch)
+	go func() {
+		wg.Wait()
+		close(ch)
+	}()
 
 	var errs []error
 	for err := range ch {
