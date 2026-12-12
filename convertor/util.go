@@ -11,7 +11,7 @@ func grayScale(r, g, b uint32) float64 {
 	return float64(r+g+b) / (3 * 65535)
 }
 
-func toGrayScale(img image.Image) *image.Gray {
+func ToGrayScale(img image.Image) *image.Gray {
 	bounds := img.Bounds()
 	result := image.NewGray(bounds)
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
@@ -25,7 +25,7 @@ func toGrayScale(img image.Image) *image.Gray {
 	return result
 }
 
-func averageGray(img *image.Gray, cell image.Rectangle) uint8 {
+func AverageGray(img *image.Gray, cell image.Rectangle) uint8 {
 	var sum uint64
 	for y := cell.Min.Y; y < cell.Max.Y; y += 1 {
 		for x := cell.Min.X; x < cell.Max.X; x += 1 {

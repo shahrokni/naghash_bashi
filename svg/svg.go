@@ -46,11 +46,17 @@ type SVGElement struct {
 	Class       string //todo: should be an array string
 	Text        TextElement
 	Circle      CircleElement
+	Path        PathElement
 }
 
 type TextElement struct {
 	Value    string
 	Position Position
+}
+
+type PathElement struct {
+	D           string
+	StrokeWidth float64
 }
 
 type CircleElement struct {
@@ -80,6 +86,12 @@ func exportTextElement(element *SVGElement) string {
 	return output
 }
 
+func exportPathElement(element *SVGElement) string {
+	e := element.Path
+	output := fmt.Sprintf(`<path d="%s" fill="none" stroke="black" stroke-width="%f" />`, e.D, e.StrokeWidth)
+	return output
+}
+
 func exportCircleElement(element *SVGElement) string {
 	e := element.Circle
 	// TODO Add classes
@@ -101,6 +113,16 @@ func addTextElement(body *SVG, new *SVGElement, bucketId *int) error {
 		return fmt.Errorf("text position X:%d and Y:%d is invalid", text.Position.X, text.Position.Y)
 	}
 
+	body.ElementBuckets[*bucketId] = append(body.ElementBuckets[*bucketId], *new)
+	return nil
+}
+
+func addPathElement(body *SVG, new *SVGElement, bucketId *int) error {
+	path := new.Path
+
+	if len(path.D) == 0 {
+		return fmt.Errorf("path can not be empty")
+	}
 	body.ElementBuckets[*bucketId] = append(body.ElementBuckets[*bucketId], *new)
 	return nil
 }
@@ -150,6 +172,12 @@ func AddToElementBuckets(svg *SVG, new *SVGElement, bucketId *int) error {
 				return err
 			}
 		}
+	case Path:
+		{
+			if err := addPathElement(svg, new, bucketId); err != nil {
+				return err
+			}
+		}
 
 	default:
 		return fmt.Errorf("element type %q is not valid", new.ElementType)
@@ -189,6 +217,10 @@ func Export(svg *SVG) (string, error) {
 			case Circle:
 				{
 					output.WriteString(exportCircleElement(&el))
+				}
+			case Path:
+				{
+					output.WriteString(exportPathElement(&el))
 				}
 			default:
 				return "", fmt.Errorf("no exporter found for %s", el.ElementType)
