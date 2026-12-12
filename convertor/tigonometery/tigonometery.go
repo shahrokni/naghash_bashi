@@ -72,9 +72,10 @@ func grayToWave(gray uint8, threshold *config.ThresholdConfig, amx *float64, wav
 // Omega responsibility is to convert the horizontal distance x into angular displacement
 // Phase determines where in oscillation the wave begins
 // Y0 is the vertical baseline around which the wave oscillates
-func sin(a, yStart, x, waveLength, phase float64) float64 {
+func sin(a, yStart, x, waveLength, phase float64) (float64, float64) {
 	omega := 2 * math.Pi / waveLength
-	return yStart + a*math.Sin(omega*x+phase)
+	theta := omega*x + phase
+	return yStart + a*math.Sin(theta), theta
 }
 
 func processBucket(
@@ -105,14 +106,17 @@ func processBucket(
 			start := float64(x)
 			end := float64(cell.Max.X)
 
-			fmt.Fprintf(&d, "M %.3f %.3f ", start, sin(w.Amplitude, float64(y), start, w.WaveLength, 0))
+			sy, nextPhase := sin(w.Amplitude, float64(y), start, w.WaveLength, 0)
+			fmt.Fprintf(&d, "M %.3f %.3f ", start, sy)
 
 			for px := start + step; px < end; px += step {
-				py := sin(w.Amplitude, float64(y), px, w.WaveLength, 0)
+				py, theta := sin(w.Amplitude, float64(y), px, w.WaveLength, nextPhase)
+				nextPhase = theta
 				fmt.Fprintf(&d, "L %.3f %.3f ", px, py)
 			}
 
-			fmt.Fprintf(&d, "L %.3f %.3f", end, sin(w.Amplitude, float64(y), end, w.WaveLength, 0))
+			ey, _ := sin(w.Amplitude, float64(y), end, w.WaveLength, nextPhase)
+			fmt.Fprintf(&d, "L %.3f %.3f", end, ey)
 
 			e := &svg.SVGElement{
 				Id: fmt.Sprintf("%s-%d-%d", svg.Path, x, y),
