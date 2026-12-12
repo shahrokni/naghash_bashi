@@ -23,6 +23,11 @@ type Size struct {
 	Height int `yaml:"height"`
 }
 
+type Threshold struct {
+	Dark  uint8 `yaml:"dark"`
+	Light uint8 `yaml:"light"`
+}
+
 type SVGConfig struct {
 	Size Size `yaml:"size"`
 }
@@ -52,7 +57,7 @@ type TrigonometryConfig struct {
 	MaxAmplitude float64   `yaml:"max-amplitude"`
 	WaveLength   float64   `yaml:"wave-length"`
 	Step         float64   `yaml:"step"`
-	Threshold    uint8     `yaml:"threshold"`
+	Threshold    Threshold `yaml:"threshold"`
 	Invert       bool      `yaml:"invert"`
 	SVG          SVGConfig `yaml:"svg"`
 }

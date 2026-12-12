@@ -14,35 +14,52 @@ import (
 )
 
 type WaveParams struct {
-	Draw      bool
-	Amplitude float64
+	Draw       bool
+	Amplitude  float64
+	WaveLength float64
 }
 
-func grayToWave(gray uint8) WaveParams {
+func grayToWave(gray uint8, threshold *config.Threshold, amx *float64, waveLength *float64, invert *bool) WaveParams {
 
-	c := config.Get()
-	t := c.Conversion.Trigonometry.Threshold
-	invert := c.Conversion.Trigonometry.Invert
+	// gray-scale is between 0 to 255
+	// and the normalized value is between 0 and 1
+	// 0 represents black, whereas 255 (1) represents white
+	// by default a darker sample should generate a stronger Sin puls
+	// meaning the amplitude should be higher and the wave length should be shorter
 
-	skip := (invert == false && gray > t) || (invert == true && gray < t)
-	if skip {
-		return WaveParams{
-			Draw: false,
+	if *invert == false {
+		/* too light to be drawn*/
+		if gray > threshold.Light {
+			return WaveParams{Draw: false}
+		}
+	} else {
+		/*too dark to be drawn*/
+		if gray < threshold.Light {
+			return WaveParams{Draw: false}
 		}
 	}
 
-	amx := c.Conversion.Trigonometry.MaxAmplitude
-	d := 1 - (float64(gray) / float64(t))
+	var k, normalized, amp, wl float64
 
-	if invert {
-		d = 1 - d
+	normalized = (float64(gray) / float64(threshold.Light))
+
+	if *invert == false {
+		k = 1 - normalized
+	} else {
+		k = normalized
 	}
 
-	amp := amx * d
+	amp = *amx * k
+	if k == 0 {
+		wl = *waveLength
+	} else {
+		wl = math.Max(*waveLength/k, 0.5)
+	}
 
 	return WaveParams{
-		Draw:      true,
-		Amplitude: amp,
+		Draw:       true,
+		Amplitude:  amp,
+		WaveLength: wl,
 	}
 }
 
@@ -61,11 +78,15 @@ func processBucket(
 	ch chan error,
 	id int) {
 	defer wg.Done()
+	t := c.Conversion.Trigonometry.Threshold
+	amx := c.Conversion.Trigonometry.MaxAmplitude
+	i := c.Conversion.Trigonometry.Invert
+	wl := c.Conversion.Trigonometry.WaveLength
 	for y := b.YFrom; y < b.YTo; y += *sampling {
 		for x := b.XFrom; x < b.XTo; x += *sampling {
 			cell := image.Rect(x, y, min(x+*sampling, b.XTo), min(y+*sampling, b.YTo))
 			avg := convertor.AverageGray(gray, cell)
-			w := grayToWave(avg)
+			w := grayToWave(avg, &t, &amx, &wl, &i)
 			if !w.Draw {
 				continue
 			}
@@ -74,16 +95,15 @@ func processBucket(
 			step := c.Conversion.Trigonometry.Step
 			start := float64(x)
 			end := float64(cell.Max.X)
-			wl := c.Conversion.Trigonometry.WaveLength
 
-			fmt.Fprintf(&d, "M %.3f %.3f ", start, sin(w.Amplitude, float64(y), start, wl, 0))
+			fmt.Fprintf(&d, "M %.3f %.3f ", start, sin(w.Amplitude, float64(y), start, w.WaveLength, 0))
 
 			for px := start + step; px < end; px += step {
-				py := sin(w.Amplitude, float64(y), px, wl, 0)
+				py := sin(w.Amplitude, float64(y), px, w.WaveLength, 0)
 				fmt.Fprintf(&d, "L %.3f %.3f ", px, py)
 			}
 
-			fmt.Fprintf(&d, "L %.3f %.3f", end, sin(w.Amplitude, float64(y), end, wl, 0))
+			fmt.Fprintf(&d, "L %.3f %.3f", end, sin(w.Amplitude, float64(y), end, w.WaveLength, 0))
 
 			e := &svg.SVGElement{
 				Id: fmt.Sprintf("%s-%d-%d", svg.Path, x, y),
@@ -99,7 +119,6 @@ func processBucket(
 			}
 		}
 	}
-
 }
 
 func TrigonometryConvert(img image.Image) error {
