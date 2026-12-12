@@ -93,6 +93,7 @@ func processBucket(
 	i := c.Conversion.Trigonometry.Invert
 	wl := c.Conversion.Trigonometry.WaveLength
 	for y := b.YFrom; y < b.YTo; y += *sampling {
+		phase := 0.0
 		for x := b.XFrom; x < b.XTo; x += *sampling {
 			cell := image.Rect(x, y, min(x+*sampling, b.XTo), min(y+*sampling, b.YTo))
 			avg := convertor.AverageGray(gray, cell)
@@ -106,17 +107,18 @@ func processBucket(
 			start := float64(x)
 			end := float64(cell.Max.X)
 
-			sy, nextPhase := sin(w.Amplitude, float64(y), start, w.WaveLength, 0)
+			sy, _ := sin(w.Amplitude, float64(y), start, w.WaveLength, phase)
 			fmt.Fprintf(&d, "M %.3f %.3f ", start, sy)
 
 			for px := start + step; px < end; px += step {
-				py, theta := sin(w.Amplitude, float64(y), px, w.WaveLength, nextPhase)
-				nextPhase = theta
+				py, _ := sin(w.Amplitude, float64(y), px, w.WaveLength, phase)
 				fmt.Fprintf(&d, "L %.3f %.3f ", px, py)
 			}
 
-			ey, _ := sin(w.Amplitude, float64(y), end, w.WaveLength, nextPhase)
+			ey, theta := sin(w.Amplitude, float64(y), end, w.WaveLength, phase)
 			fmt.Fprintf(&d, "L %.3f %.3f", end, ey)
+
+			phase = theta
 
 			e := &svg.SVGElement{
 				Id: fmt.Sprintf("%s-%d-%d", svg.Path, x, y),
