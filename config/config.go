@@ -23,7 +23,7 @@ type Size struct {
 	Height int `yaml:"height"`
 }
 
-type Threshold struct {
+type ThresholdConfig struct {
 	Dark  uint8 `yaml:"dark"`
 	Light uint8 `yaml:"light"`
 }
@@ -51,15 +51,15 @@ type HallowCircleConfig struct {
 }
 
 type TrigonometryConfig struct {
-	Sampling     int       `yaml:"sampling"`
-	StrokeWidth  float64   `yaml:"stroke-width"`
-	Function     string    `yaml:"fn"`
-	MaxAmplitude float64   `yaml:"max-amplitude"`
-	WaveLength   float64   `yaml:"wave-length"`
-	Step         float64   `yaml:"step"`
-	Threshold    Threshold `yaml:"threshold"`
-	Invert       bool      `yaml:"invert"`
-	SVG          SVGConfig `yaml:"svg"`
+	Sampling     int             `yaml:"sampling"`
+	StrokeWidth  float64         `yaml:"stroke-width"`
+	Function     string          `yaml:"fn"`
+	MaxAmplitude float64         `yaml:"max-amplitude"`
+	WaveLength   float64         `yaml:"wave-length"`
+	Step         float64         `yaml:"step"`
+	Threshold    ThresholdConfig `yaml:"threshold"`
+	Invert       bool            `yaml:"invert"`
+	SVG          SVGConfig       `yaml:"svg"`
 }
 
 type ConversionConfig struct {
@@ -96,6 +96,13 @@ func Load() (*Config, error) {
 
 func Get() Config {
 	return *cfg
+}
+
+func (c ThresholdConfig) validate() error {
+	if c.Light < c.Dark {
+		return fmt.Errorf("light threshold should not be less than dark threshold")
+	}
+	return nil
 }
 
 func (c SVGConfig) validate() error {
@@ -188,8 +195,11 @@ func (c TrigonometryConfig) validate() error {
 		errs = append(errs, fmt.Errorf("invalid stroke-width %f", c.StrokeWidth))
 	}
 
-	return errors.Join(errs...)
+	if err := c.Threshold.validate(); err != nil {
+		errs = append(errs, err)
+	}
 
+	return errors.Join(errs...)
 }
 
 func (cfg *Config) Validate(method Method) error {

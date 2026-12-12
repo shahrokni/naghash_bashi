@@ -13,13 +13,15 @@ import (
 	"time"
 )
 
+const maxGray uint8 = 255
+
 type WaveParams struct {
 	Draw       bool
 	Amplitude  float64
 	WaveLength float64
 }
 
-func grayToWave(gray uint8, threshold *config.Threshold, amx *float64, waveLength *float64, invert *bool) WaveParams {
+func grayToWave(gray uint8, threshold *config.ThresholdConfig, amx *float64, waveLength *float64, invert *bool) WaveParams {
 
 	// gray-scale is between 0 to 255
 	// and the normalized value is between 0 and 1
@@ -34,14 +36,14 @@ func grayToWave(gray uint8, threshold *config.Threshold, amx *float64, waveLengt
 		}
 	} else {
 		/*too dark to be drawn*/
-		if gray < threshold.Light {
+		if gray < threshold.Dark {
 			return WaveParams{Draw: false}
 		}
 	}
 
 	var k, normalized, amp, wl float64
 
-	normalized = (float64(gray) / float64(threshold.Light))
+	normalized = (float64(gray) / float64(maxGray))
 
 	if *invert == false {
 		k = 1 - normalized

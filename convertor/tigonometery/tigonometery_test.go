@@ -9,7 +9,7 @@ func TestGrayToWave(t *testing.T) {
 	tests := []struct {
 		name       string
 		gray       uint8
-		threshold  config.Threshold
+		threshold  config.ThresholdConfig
 		amx        float64
 		waveLength float64
 		invert     bool
@@ -18,7 +18,7 @@ func TestGrayToWave(t *testing.T) {
 		{
 			"should not draw when gray is greater than threshold",
 			254,
-			config.Threshold{
+			config.ThresholdConfig{
 				Dark:  0,
 				Light: 253,
 			},
@@ -30,7 +30,7 @@ func TestGrayToWave(t *testing.T) {
 		{
 			"should not draw when gray is less than threshold",
 			9,
-			config.Threshold{
+			config.ThresholdConfig{
 				Dark:  10,
 				Light: 253,
 			},
@@ -42,7 +42,7 @@ func TestGrayToWave(t *testing.T) {
 		{
 			"amp: 1.952 and wl:1.952 should be calculated by dark intensity",
 			128,
-			config.Threshold{
+			config.ThresholdConfig{
 				Dark:  0,
 				Light: 255,
 			},
