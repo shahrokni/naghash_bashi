@@ -107,15 +107,15 @@ func processBucket(
 			start := float64(x)
 			end := float64(cell.Max.X)
 
-			sy, _ := sin(w.Amplitude, float64(y), start, w.WaveLength, phase)
+			sy, _ := sin(w.Amplitude, float64(y), 0, w.WaveLength, phase)
 			fmt.Fprintf(&d, "M %.3f %.3f ", start, sy)
 
 			for px := start + step; px < end; px += step {
-				py, _ := sin(w.Amplitude, float64(y), px, w.WaveLength, phase)
+				py, _ := sin(w.Amplitude, float64(y), px-start, w.WaveLength, phase)
 				fmt.Fprintf(&d, "L %.3f %.3f ", px, py)
 			}
 
-			ey, theta := sin(w.Amplitude, float64(y), end, w.WaveLength, phase)
+			ey, theta := sin(w.Amplitude, float64(y), end-start, w.WaveLength, phase)
 			fmt.Fprintf(&d, "L %.3f %.3f", end, ey)
 
 			phase = theta
