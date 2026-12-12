@@ -65,6 +65,13 @@ func grayToWave(gray uint8, threshold *config.ThresholdConfig, amx *float64, wav
 	}
 }
 
+// y(x) = y₀ + A × sin(ωx + φ)
+// ω = 2π / λ
+// Amplitude determines the maximum displacement from the baseline -A<=Asin(x)<=A
+// Wave length is the horizontal distance required to complete exactly one oscillation
+// Omega responsibility is to convert the horizontal distance x into angular displacement
+// Phase determines where in oscillation the wave begins
+// Y0 is the vertical baseline around which the wave oscillates
 func sin(a, yStart, x, waveLength, phase float64) float64 {
 	omega := 2 * math.Pi / waveLength
 	return yStart + a*math.Sin(omega*x+phase)
