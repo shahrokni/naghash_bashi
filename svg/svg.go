@@ -103,7 +103,7 @@ func exportCircleElement(element *SVGElement) string {
 	return output
 }
 
-func addTextElement(body *SVG, new *SVGElement, bucketId *int) error {
+func addTextElement(body *SVG, new *SVGElement, bucketId int) error {
 	text := new.Text
 	if len(text.Value) == 0 {
 		return errors.New("text can not be empty")
@@ -113,21 +113,21 @@ func addTextElement(body *SVG, new *SVGElement, bucketId *int) error {
 		return fmt.Errorf("text position X:%d and Y:%d is invalid", text.Position.X, text.Position.Y)
 	}
 
-	body.ElementBuckets[*bucketId] = append(body.ElementBuckets[*bucketId], *new)
+	body.ElementBuckets[bucketId] = append(body.ElementBuckets[bucketId], *new)
 	return nil
 }
 
-func addPathElement(body *SVG, new *SVGElement, bucketId *int) error {
+func addPathElement(body *SVG, new *SVGElement, bucketId int) error {
 	path := new.Path
 
 	if len(path.D) == 0 {
 		return fmt.Errorf("path can not be empty")
 	}
-	body.ElementBuckets[*bucketId] = append(body.ElementBuckets[*bucketId], *new)
+	body.ElementBuckets[bucketId] = append(body.ElementBuckets[bucketId], *new)
 	return nil
 }
 
-func addCircleElement(body *SVG, new *SVGElement, bucketId *int) error {
+func addCircleElement(body *SVG, new *SVGElement, bucketId int) error {
 	circle := new.Circle
 	if circle.CX < 0 || circle.CY < 0 {
 		return fmt.Errorf("invalid cx:%d and cy:%d", circle.CX, circle.CY)
@@ -141,14 +141,18 @@ func addCircleElement(body *SVG, new *SVGElement, bucketId *int) error {
 		return fmt.Errorf("invalid stroke width: %f", circle.StrokeWidth)
 	}
 
-	body.ElementBuckets[*bucketId] = append(body.ElementBuckets[*bucketId], *new)
+	body.ElementBuckets[bucketId] = append(body.ElementBuckets[bucketId], *new)
 	return nil
 }
 
-func AddToElementBuckets(svg *SVG, new *SVGElement, bucketId *int) error {
+func AddToElementBuckets(svg *SVG, new *SVGElement, bucketId int) error {
 
 	if svg == nil {
 		return errors.New("body can not be nil")
+	}
+
+	if bucketId < 0 || bucketId >= len(svg.ElementBuckets) {
+		return fmt.Errorf("invalid bucket ID: %d", bucketId)
 	}
 
 	if len(new.ElementType) == 0 {
@@ -238,9 +242,15 @@ func ExportFile(svg *SVG, path string) error {
 		return err
 	}
 
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+	svgdir := fmt.Sprintf("output/%s/output.svg", path)
+
+	if err := os.MkdirAll(filepath.Dir(svgdir), 0755); err != nil {
 		return err
 	}
 
-	return os.WriteFile(path, []byte(output), 0644)
+	if err := os.WriteFile(svgdir, []byte(output), 0644); err != nil {
+		return fmt.Errorf("could not create output.svg %+v", err)
+	}
+
+	return nil
 }

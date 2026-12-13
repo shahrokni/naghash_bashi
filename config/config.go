@@ -8,6 +8,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+type Sampling int
+
 type Method string
 
 const (
@@ -33,7 +35,7 @@ type SVGConfig struct {
 }
 
 type ASCIIConfig struct {
-	Sampling   int       `yaml:"sampling"`
+	Sampling   Sampling  `yaml:"sampling"`
 	Characters string    `yaml:"characters"`
 	FontSize   int       `yaml:"fontSize"`
 	FontFamily string    `yaml:"fontFamily"`
@@ -42,7 +44,7 @@ type ASCIIConfig struct {
 }
 
 type HallowCircleConfig struct {
-	Sampling    int       `yaml:"sampling"`
+	Sampling    Sampling  `yaml:"sampling"`
 	StrokeWidth float64   `yaml:"stroke-width"`
 	MaxRadius   float64   `yaml:"max-radius"`
 	Invert      bool      `yaml:"invert"`
@@ -51,7 +53,7 @@ type HallowCircleConfig struct {
 }
 
 type TrigonometryConfig struct {
-	Sampling     int             `yaml:"sampling"`
+	Sampling     Sampling        `yaml:"sampling"`
 	StrokeWidth  float64         `yaml:"stroke-width"`
 	Function     string          `yaml:"fn"`
 	MaxAmplitude float64         `yaml:"max-amplitude"`
@@ -71,6 +73,32 @@ type ConversionConfig struct {
 type Config struct {
 	Conversion   ConversionConfig `yaml:"conversion"`
 	WithMetadata bool             `yaml:"with-metadata"`
+}
+
+func (cfg ConversionConfig) GetSvgConfig(method Method) (SVGConfig, error) {
+	switch method {
+	case ASCII:
+		return cfg.ASCII.SVG, nil
+	case HallowCircle:
+		return cfg.HallowCircle.SVG, nil
+	case Trigonometry:
+		return cfg.Trigonometry.SVG, nil
+	default:
+		return SVGConfig{}, fmt.Errorf("no svg config for unknown conversion-method %s", method)
+	}
+}
+
+func (cfg ConversionConfig) GetSampling(method Method) (Sampling, error) {
+	switch method {
+	case ASCII:
+		return cfg.ASCII.Sampling, nil
+	case HallowCircle:
+		return cfg.HallowCircle.Sampling, nil
+	case Trigonometry:
+		return cfg.Trigonometry.Sampling, nil
+	default:
+		return 0, fmt.Errorf("no sampling config for unknown conversion-method %s", method)
+	}
 }
 
 func Load() (*Config, error) {

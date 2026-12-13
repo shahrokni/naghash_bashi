@@ -39,7 +39,7 @@ func AsciiConvert(img image.Image) error {
 		Hight:      c.Conversion.ASCII.SVG.Size.Height,
 	}
 	svgBody.ElementBuckets = make([][]svg.SVGElement, 1)
-	sampling := c.Conversion.ASCII.Sampling
+	sampling := int(c.Conversion.ASCII.Sampling)
 
 	for y := bounds.Min.Y; y < bounds.Max.Y; y += sampling {
 		for x := bounds.Min.X; x < bounds.Max.X; x += sampling {
@@ -58,14 +58,15 @@ func AsciiConvert(img image.Image) error {
 				ElementType: svg.Text,
 			}
 			id := 0
-			if err := svg.AddToElementBuckets(svgBody, e, &id); err != nil {
+			if err := svg.AddToElementBuckets(svgBody, e, id); err != nil {
 				return err
 			}
 		}
 	}
+
 	ts := time.Now().Format("2006-01-02_15-04-05")
-	path := fmt.Sprintf("output/output_%s_%s.svg", ts, config.ASCII)
-	if err := svg.ExportFile(svgBody, path); err != nil {
+	dir := fmt.Sprintf("%s_%s", ts, config.ASCII)
+	if err := svg.ExportFile(svgBody, dir); err != nil {
 		return err
 	}
 	return nil
