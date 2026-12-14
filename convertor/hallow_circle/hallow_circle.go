@@ -14,12 +14,12 @@ func grayToCircle(gray uint8) *float64 {
 
 	if c.Conversion.HallowCircle.Invert == false {
 		/* too light to be drawn*/
-		if gray > c.Conversion.ASCII.Threshold.Light {
+		if gray > c.Conversion.HallowCircle.Threshold.Light {
 			return nil
 		}
 	} else {
 		/*too dark to be drawn*/
-		if gray < c.Conversion.ASCII.Threshold.Light {
+		if gray < c.Conversion.HallowCircle.Threshold.Light {
 			return nil
 		}
 	}
@@ -43,7 +43,7 @@ func processBucket(
 			cell := image.Rect(x, y, min(x+sampling, pb.Bucket.XTo), min(y+sampling, pb.Bucket.YTo))
 			avg := convertor.AverageGray(pb.Gray, cell)
 			r := grayToCircle(avg)
-			if r == nil {
+			if r == nil || *r <= 0 {
 				continue
 			}
 

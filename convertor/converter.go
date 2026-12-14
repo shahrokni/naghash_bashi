@@ -142,7 +142,5 @@ func Convert(img image.Image, method config.Method, processBucket func(pb Proces
 		return err
 	}
 
-	exportConversionConf(method, dir)
-
-	return nil
+	return exportConversionConf(method, dir)
 }

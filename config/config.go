@@ -9,6 +9,26 @@ import (
 
 var cfg *Config
 
+func defaultConfig() Config {
+	threshold := ThresholdConfig{
+		Dark:  0,
+		Light: 255,
+	}
+	return Config{
+		Conversion: ConversionConfig{
+			ASCII: ASCIIConfig{
+				Threshold: threshold,
+			},
+			HallowCircle: HallowCircleConfig{
+				Threshold: threshold,
+			},
+			Trigonometry: TrigonometryConfig{
+				Threshold: threshold,
+			},
+		},
+	}
+}
+
 func Load() (*Config, error) {
 	const path = "./config.yaml"
 	file, err := os.Open(path)
@@ -18,7 +38,7 @@ func Load() (*Config, error) {
 	}
 	defer file.Close()
 
-	var loaded Config
+	loaded := defaultConfig()
 	decoder := yaml.NewDecoder(file)
 	decoder.KnownFields(true)
 
