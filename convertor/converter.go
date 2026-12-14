@@ -1,11 +1,13 @@
 package convertor
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
 	"naghash_bashi/config"
 	"naghash_bashi/svg"
+	"os"
 	"sync"
 	"time"
 )
@@ -16,6 +18,25 @@ type ProcessBucket struct {
 	Sampling config.Sampling
 	SvgBody  *svg.SVG
 	Gray     *image.Gray
+}
+
+func exportConversionConf(method config.Method, dir string) error {
+	output, err := json.Marshal(config.GetConversionConfig(method))
+
+	if err != nil {
+		return fmt.Errorf("marshal config %w", err)
+	}
+
+	if output != nil {
+		confJson := fmt.Sprintf("output/%s/config.json", dir)
+		err = os.WriteFile(confJson, []byte(output), 0644)
+	}
+
+	if err != nil {
+		return fmt.Errorf("could not persist config.json %w", err)
+	}
+
+	return nil
 }
 
 func Convert(img image.Image, method config.Method, processBucket func(pb ProcessBucket) error) error {
@@ -120,5 +141,8 @@ func Convert(img image.Image, method config.Method, processBucket func(pb Proces
 	if err := svg.ExportFile(&svgBody, dir); err != nil {
 		return err
 	}
+
+	exportConversionConf(method, dir)
+
 	return nil
 }

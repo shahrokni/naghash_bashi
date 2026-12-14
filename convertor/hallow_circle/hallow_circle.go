@@ -9,15 +9,29 @@ import (
 )
 
 /* returns a radius mapped to gray-scale */
-func grayToCircle(gray uint8) float64 {
+func grayToCircle(gray uint8) *float64 {
 	c := config.Get()
+
+	if c.Conversion.HallowCircle.Invert == false {
+		/* too light to be drawn*/
+		if gray > c.Conversion.ASCII.Threshold.Light {
+			return nil
+		}
+	} else {
+		/*too dark to be drawn*/
+		if gray < c.Conversion.ASCII.Threshold.Light {
+			return nil
+		}
+	}
+
 	rmax := float64(c.Conversion.HallowCircle.MaxRadius)
 	r := rmax * (1 - float64(gray)/255.0)
 
 	if !c.Conversion.HallowCircle.Invert {
-		return r
+		return &r
 	}
-	return rmax - r
+	invertedR := rmax - r
+	return &invertedR
 }
 
 func processBucket(
@@ -29,16 +43,16 @@ func processBucket(
 			cell := image.Rect(x, y, min(x+sampling, pb.Bucket.XTo), min(y+sampling, pb.Bucket.YTo))
 			avg := convertor.AverageGray(pb.Gray, cell)
 			r := grayToCircle(avg)
-			if r == 0 {
+			if r == nil {
 				continue
 			}
 
 			e := &svg.SVGElement{
 				Id: fmt.Sprintf("%s-%d-%d", svg.Circle, x, y),
 				Circle: svg.CircleElement{
-					CX:          x,
-					CY:          y,
-					R:           r,
+					CX:          x + cell.Dx()/2,
+					CY:          y + cell.Dy()/2,
+					R:           *r,
 					StrokeWidth: cfg.Conversion.HallowCircle.StrokeWidth,
 					Fill:        cfg.Conversion.HallowCircle.Fill,
 				},

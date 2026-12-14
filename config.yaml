@@ -6,6 +6,9 @@ conversion:
         width: 100
         height: 100
     sampling: 4
+    threshold:
+      light: 240
+      dark: 10
     characters: "@MWN%#B8&$0o*+=-;:,."
     fontSize: 4
     fontFamily: monospace
@@ -16,6 +19,9 @@ conversion:
         width: 100
         height: 100
     sampling: 6
+    threshold:
+      light: 240
+      dark: 10
     stroke-width: 0.5
     max-radius: 4
     fill: true

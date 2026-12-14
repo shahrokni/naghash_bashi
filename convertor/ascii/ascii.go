@@ -9,8 +9,21 @@ import (
 	"time"
 )
 
-func grayToChar(gray uint8) byte {
+func grayToChar(gray uint8) *byte {
 	c := config.Get()
+
+	if c.Conversion.ASCII.Invert == false {
+		/* too light to be drawn*/
+		if gray > c.Conversion.ASCII.Threshold.Light {
+			return nil
+		}
+	} else {
+		/*too dark to be drawn*/
+		if gray < c.Conversion.ASCII.Threshold.Dark {
+			return nil
+		}
+	}
+
 	chrachterset := c.Conversion.ASCII.Characters
 
 	if c.Conversion.ASCII.Invert {
@@ -18,9 +31,11 @@ func grayToChar(gray uint8) byte {
 	}
 
 	index := int(gray) * len(chrachterset) / 256
-	return chrachterset[index]
+	char := chrachterset[index]
+	return &char
 }
 
+// TODO: Use the bucketing feature from converter.go
 func AsciiConvert(img image.Image) error {
 	c := config.Get()
 	gray := convertor.ToGrayScale(img)
@@ -46,6 +61,11 @@ func AsciiConvert(img image.Image) error {
 			cell := image.Rect(x, y, min(x+sampling, bounds.Max.X), min(y+sampling, bounds.Max.Y))
 			avg := convertor.AverageGray(gray, cell)
 			char := grayToChar(avg)
+
+			if char == nil {
+				continue
+			}
+
 			e := &svg.SVGElement{
 				Id: fmt.Sprintf("%s-%d-%d", svg.Text, x, y),
 				Text: svg.TextElement{
@@ -53,7 +73,7 @@ func AsciiConvert(img image.Image) error {
 						X: x,
 						Y: y,
 					},
-					Value: string(char),
+					Value: string(*char),
 				},
 				ElementType: svg.Text,
 			}
