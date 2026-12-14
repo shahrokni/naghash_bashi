@@ -25,6 +25,9 @@ func defaultConfig() Config {
 			Trigonometry: TrigonometryConfig{
 				Threshold: threshold,
 			},
+			Polygon: PolygonConfig{
+				Threshold: threshold,
+			},
 		},
 	}
 }
@@ -65,6 +68,10 @@ func GetConversionConfig(method Method) map[Method]any {
 		return map[Method]any{
 			method: cfg.Conversion.Trigonometry,
 		}
+	case Polygon:
+		return map[Method]any{
+			method: cfg.Conversion.Polygon,
+		}
 	default:
 		return nil
 	}
@@ -82,6 +89,8 @@ func (cfg *Config) Validate(method Method) error {
 		return cfg.Conversion.HallowCircle.validate()
 	case Trigonometry:
 		return cfg.Conversion.Trigonometry.validate()
+	case Polygon:
+		return cfg.Conversion.Polygon.validate()
 	default:
 		return fmt.Errorf("unsupported method: %s", method)
 	}

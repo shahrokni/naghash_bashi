@@ -129,7 +129,7 @@ func processBucket(pb convertor.ProcessBucket) error {
 				Id: fmt.Sprintf("%s-%d-%d", svg.Path, x, y),
 				Path: svg.PathElement{
 					D:           d.String(),
-					StrokeWidth: cfg.Conversion.Trigonometry.StrokeWidth,
+					StrokeWidth: float64(cfg.Conversion.Trigonometry.StrokeWidth),
 				},
 				ElementType: svg.Path,
 			}

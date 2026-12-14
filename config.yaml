@@ -41,3 +41,17 @@ conversion:
       dark: 10
     stroke-width: 0.5
     invert: false
+  polygon:
+    svg:
+      size:
+        width: 100
+        height: 100
+    sampling: 4
+    vertices: 3
+    threshold:
+      light: 240
+      dark: 10
+    stroke-width: 0.5
+    invert: false
+
+
