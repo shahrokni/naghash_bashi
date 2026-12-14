@@ -19,7 +19,7 @@ func grayToCircle(gray uint8) *float64 {
 		}
 	} else {
 		/*too dark to be drawn*/
-		if gray < c.Conversion.HallowCircle.Threshold.Light {
+		if gray < c.Conversion.HallowCircle.Threshold.Dark {
 			return nil
 		}
 	}
