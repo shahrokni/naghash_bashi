@@ -18,7 +18,7 @@ type PolygonConfig struct {
 func (cfg PolygonConfig) validate() error {
 	var errs []error
 
-	if cfg.Vertices < 3 || cfg.Vertices > 5 {
+	if cfg.Vertices < 3 || cfg.Vertices > 6 {
 		errs = append(errs, fmt.Errorf("unsupported polygon with %d", cfg.Vertices))
 	}
 

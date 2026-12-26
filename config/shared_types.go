@@ -15,6 +15,11 @@ type Method string
 
 type StrokeWidth float64
 
+type Point struct {
+	X int
+	Y int
+}
+
 type Size struct {
 	Width  int `yaml:"width"`
 	Height int `yaml:"height"`
@@ -39,6 +44,24 @@ type ConversionConfig struct {
 type Config struct {
 	Conversion   ConversionConfig `yaml:"conversion"`
 	WithMetadata bool             `yaml:"with-metadata"`
+}
+
+func (c ThresholdConfig) ShouldSkip(gray uint8, invert bool) bool {
+	// gray-scale is between 0 to 255
+	// and the normalized value is between 0 and 1
+	// 0 represents black, whereas 255 (1) represents white
+	if invert == false {
+		/* too light to be drawn*/
+		if gray > c.Light {
+			return true
+		}
+	} else {
+		/*too dark to be drawn*/
+		if gray < c.Dark {
+			return true
+		}
+	}
+	return false
 }
 
 func (c ThresholdConfig) validate() error {
