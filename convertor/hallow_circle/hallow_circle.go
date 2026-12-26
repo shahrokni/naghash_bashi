@@ -53,7 +53,7 @@ func processBucket(
 					CX:          x + cell.Dx()/2,
 					CY:          y + cell.Dy()/2,
 					R:           *r,
-					StrokeWidth: cfg.Conversion.HallowCircle.StrokeWidth,
+					StrokeWidth: float64(cfg.Conversion.HallowCircle.StrokeWidth),
 					Fill:        cfg.Conversion.HallowCircle.Fill,
 				},
 				ElementType: svg.Circle,

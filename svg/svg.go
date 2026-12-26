@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"naghash_bashi/config"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,7 @@ const (
 	Circle   = "circle"
 	Line     = "line"
 	Polyline = "polyline"
-	polygon  = "Polygon"
+	Polygon  = "Polygon"
 	Path     = "Path"
 	Text     = "text"
 )
@@ -42,11 +43,13 @@ type ViewBox struct {
 
 type SVGElement struct {
 	Id          string
+	Position    config.Point
 	ElementType SVGElementType
 	Class       string //todo: should be an array string
 	Text        TextElement
 	Circle      CircleElement
 	Path        PathElement
+	Polygon     PolygonElement
 }
 
 type TextElement struct {
@@ -65,6 +68,14 @@ type CircleElement struct {
 	R           float64
 	Fill        bool
 	StrokeWidth float64
+}
+
+type PolygonElement struct {
+	Points      string
+	StrokeWidth float64
+	Fill        bool
+	Scale       float64
+	Rotate      float64
 }
 
 type Position struct {
@@ -89,6 +100,29 @@ func exportTextElement(element *SVGElement) string {
 func exportPathElement(element *SVGElement) string {
 	e := element.Path
 	output := fmt.Sprintf(`<path d="%s" fill="none" stroke="black" stroke-width="%f" />`, e.D, e.StrokeWidth)
+	return output
+}
+
+func exportPolygonElement(element *SVGElement) string {
+	p := element.Polygon
+
+	var fill = "none"
+	if p.Fill {
+		fill = "black"
+	}
+
+	s := fmt.Sprintf("scale(%f)", p.Scale)
+	// r := fmt.Sprintf("rotate(%f, %d, %d)", p.Rotate,
+	// 	element.Position.X,
+	// 	element.Position.Y)
+
+	transform := fmt.Sprintf("%s", s)
+
+	output := fmt.Sprintf(`<polygon points="%s" stroke-width="%f" stroke="black" fill="%s" transform="%s" />`,
+		p.Points,
+		p.StrokeWidth,
+		fill,
+		transform)
 	return output
 }
 
@@ -123,6 +157,21 @@ func addPathElement(body *SVG, new *SVGElement, bucketId int) error {
 	if len(path.D) == 0 {
 		return fmt.Errorf("path can not be empty")
 	}
+	body.ElementBuckets[bucketId] = append(body.ElementBuckets[bucketId], *new)
+	return nil
+}
+
+func addPolygonElement(body *SVG, new *SVGElement, bucketId int) error {
+	polygon := new.Polygon
+
+	if len(polygon.Points) == 0 {
+		return fmt.Errorf("points can not be empty")
+	}
+
+	if polygon.StrokeWidth <= 0 {
+		return fmt.Errorf("invalid stroke width: %f", polygon.StrokeWidth)
+	}
+
 	body.ElementBuckets[bucketId] = append(body.ElementBuckets[bucketId], *new)
 	return nil
 }
@@ -182,7 +231,12 @@ func AddToElementBuckets(svg *SVG, new *SVGElement, bucketId int) error {
 				return err
 			}
 		}
-
+	case Polygon:
+		{
+			if err := addPolygonElement(svg, new, bucketId); err != nil {
+				return err
+			}
+		}
 	default:
 		return fmt.Errorf("element type %q is not valid", new.ElementType)
 	}
@@ -225,6 +279,10 @@ func Export(svg *SVG) (string, error) {
 			case Path:
 				{
 					output.WriteString(exportPathElement(&el))
+				}
+			case Polygon:
+				{
+					output.WriteString(exportPolygonElement(&el))
 				}
 			default:
 				return "", fmt.Errorf("no exporter found for %s", el.ElementType)

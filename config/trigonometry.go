@@ -7,7 +7,7 @@ import (
 
 type TrigonometryConfig struct {
 	Sampling     Sampling        `yaml:"sampling"`
-	StrokeWidth  float64         `yaml:"stroke-width"`
+	StrokeWidth  StrokeWidth     `yaml:"stroke-width"`
 	Function     string          `yaml:"fn"`
 	MaxAmplitude float64         `yaml:"max-amplitude"`
 	WaveLength   float64         `yaml:"wave-length"`
@@ -17,38 +17,38 @@ type TrigonometryConfig struct {
 	SVG          SVGConfig       `yaml:"svg"`
 }
 
-func (c TrigonometryConfig) validate() error {
+func (cfg TrigonometryConfig) validate() error {
 	var errs []error
 
-	if err := c.SVG.validate(); err != nil {
+	if err := cfg.SVG.Validate(); err != nil {
 		errs = append(errs, err)
 	}
 
-	if c.Function != "sin" {
-		errs = append(errs, fmt.Errorf("invalid %s function ", c.Function))
+	if cfg.Function != "sin" {
+		errs = append(errs, fmt.Errorf("invalid %s function ", cfg.Function))
 	}
 
-	if c.MaxAmplitude <= 0 {
-		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", c.MaxAmplitude))
+	if cfg.MaxAmplitude <= 0 {
+		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", cfg.MaxAmplitude))
 	}
 
-	if c.WaveLength <= 0 {
-		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", c.WaveLength))
+	if cfg.WaveLength <= 0 {
+		errs = append(errs, fmt.Errorf("invalid max-amplitude %f", cfg.WaveLength))
 	}
 
-	if c.Step <= 0 {
-		errs = append(errs, fmt.Errorf("invalid step %f", c.Step))
+	if cfg.Step <= 0 {
+		errs = append(errs, fmt.Errorf("invalid step %f", cfg.Step))
 	}
 
-	if c.Sampling <= 0 {
-		errs = append(errs, fmt.Errorf("sampling must be positive"))
+	if err := cfg.Sampling.Validate(); err != nil {
+		errs = append(errs, err)
 	}
 
-	if c.StrokeWidth <= 0 {
-		errs = append(errs, fmt.Errorf("invalid stroke-width %f", c.StrokeWidth))
+	if err := cfg.StrokeWidth.Validate(); err != nil {
+		errs = append(errs, err)
 	}
 
-	if err := c.Threshold.validate(); err != nil {
+	if err := cfg.Threshold.validate(); err != nil {
 		errs = append(errs, err)
 	}
 
